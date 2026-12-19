@@ -1,0 +1,540 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organisation {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  slug      String   @unique
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([status])
+}
+
+model Workspace {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  name           String
+  slug           String
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([organisationId, slug])
+  @@index([organisationId, status])
+}
+
+model User {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String  @db.Uuid
+  email         String   @unique
+  passwordHash  String
+  name          String
+  status        String   @default("active")
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
+  mfaEnabled    Boolean  @default(false)
+  mfaSecretEncrypted String?
+  mfaRecoveryCodes Json?
+  mfaEnabledAt  DateTime? @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, status])
+}
+
+model EmailToken {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  userId         String   @db.Uuid
+  purpose        String
+  tokenHash      String   @unique
+  expiresAt      DateTime @db.Timestamptz(6)
+  consumedAt     DateTime? @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([organisationId, userId, purpose, consumedAt])
+}
+
+model WorkspaceInvitation {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  email          String
+  roleKey        String
+  tokenHash      String   @unique
+  status         String   @default("pending")
+  invitedById    String   @db.Uuid
+  expiresAt      DateTime @db.Timestamptz(6)
+  acceptedAt     DateTime? @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([workspaceId, email, status])
+  @@index([organisationId, workspaceId, status])
+}
+
+model Membership {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  userId         String   @db.Uuid
+  roleKey        String
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, userId])
+  @@index([organisationId, workspaceId, status])
+}
+
+model Role {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  key            String
+  name           String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, key])
+}
+
+model Permission {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  roleKey        String
+  resource       String
+  action         String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([workspaceId, roleKey, resource, action])
+  @@index([organisationId, workspaceId, roleKey])
+}
+
+model Programme {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  name           String
+  code           String
+  summary        String?
+  status         String   @default("active")
+  startDate      DateTime? @db.Date
+  endDate        DateTime? @db.Date
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, code])
+  @@index([organisationId, workspaceId, status])
+}
+
+model Project {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  programmeId    String   @db.Uuid
+  name           String
+  code           String
+  status         String   @default("active")
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, code])
+  @@index([organisationId, workspaceId, programmeId])
+}
+
+model Objective {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  programmeId    String   @db.Uuid
+  name           String
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, programmeId])
+}
+
+model Activity {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  projectId      String   @db.Uuid
+  name           String
+  status         String   @default("planned")
+  dueAt          DateTime? @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, projectId])
+}
+
+model Milestone {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  projectId      String   @db.Uuid
+  name           String
+  status         String   @default("planned")
+  dueAt          DateTime? @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, projectId])
+}
+
+model Partner {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  name           String
+  partnerType    String
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model Risk {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  programmeId    String   @db.Uuid
+  title          String
+  severity       String
+  status         String   @default("open")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, programmeId, status])
+}
+
+model Location {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  name           String
+  level          String
+  parentId       String?  @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, parentId])
+}
+
+model Facility {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  locationId     String   @db.Uuid
+  name           String
+  facilityType   String
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, locationId])
+}
+
+model CommunityUnit {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  locationId     String   @db.Uuid
+  name           String
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, locationId])
+}
+
+model ServiceCase {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  caseNumber     String
+  status         String   @default("open")
+  priority       String   @default("normal")
+  data           Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, caseNumber])
+  @@index([organisationId, workspaceId, status])
+}
+
+model Referral {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  caseId         String   @db.Uuid
+  referralType   String
+  status         String   @default("pending")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, caseId, status])
+}
+
+model IndicatorDefinition {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  code           String
+  name           String
+  unit           String
+  calculation    Json
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, code])
+  @@index([organisationId, workspaceId, status])
+}
+
+model IndicatorSubmission {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  indicatorId    String   @db.Uuid
+  reportingPeriod String
+  value          Decimal  @db.Decimal(18, 6)
+  status         String   @default("draft")
+  source         Json
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([workspaceId, indicatorId, reportingPeriod])
+  @@index([organisationId, workspaceId, status])
+}
+
+model LearningRecord {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  title          String
+  evidence       Json
+  decision       String?
+  status         String   @default("draft")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model ResearchProject {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  title          String
+  summary        String?
+  status         String   @default("draft")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model Document {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  title          String
+  objectKey      String
+  mimeType       String
+  status         String   @default("active")
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model IntelligenceAlert {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  title          String
+  severity       String
+  evidence       Json
+  interpretation String?
+  status         String   @default("pending_review")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model Task {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  title          String
+  status         String   @default("open")
+  priority       String   @default("normal")
+  assigneeId     String?  @db.Uuid
+  dueAt          DateTime? @db.Timestamptz(6)
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status, assigneeId])
+}
+
+model Budget {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  programmeId    String   @db.Uuid
+  name           String
+  currency       String   @default("USD")
+  amount         Decimal  @db.Decimal(18, 2)
+  status         String   @default("draft")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, programmeId])
+}
+
+model Expenditure {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  budgetId       String   @db.Uuid
+  description    String
+  amount         Decimal  @db.Decimal(18, 2)
+  incurredAt     DateTime @db.Timestamptz(6)
+  status         String   @default("pending")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, budgetId, status])
+}
+
+model IntegrationConnection {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  name           String
+  adapter        String
+  status         String   @default("disabled")
+  config         Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, adapter, status])
+}
+
+model WebhookEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  source         String
+  externalId     String
+  payload        Json
+  status         String   @default("received")
+  error          String?
+  receivedAt     DateTime @default(now()) @db.Timestamptz(6)
+  processedAt    DateTime? @db.Timestamptz(6)
+
+  @@unique([organisationId, workspaceId, source, externalId])
+  @@index([organisationId, workspaceId, source, status])
+}
+
+model ImportBatch {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  name           String
+  source         String
+  status         String   @default("pending")
+  summary        Json
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model AIConversation {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  title          String
+  provider       String
+  status         String   @default("active")
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, status])
+}
+
+model AIMessage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  conversationId String   @db.Uuid
+  role           String
+  content        String
+  evidence       Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, conversationId, createdAt])
+}
+
+model AIEvidenceReference {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  messageId      String   @db.Uuid
+  resource       String
+  resourceId     String   @db.Uuid
+  label          String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, messageId])
+}
+
+model ModuleRecord {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  moduleKey      String
+  recordType     String
+  name           String
+  summary        String?
+  status         String   @default("active")
+  data           Json
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, moduleKey, status])
+}
+
+model AuditEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  actorId        String?  @db.Uuid
+  action         String
+  resource       String
+  resourceId     String?  @db.Uuid
+  metadata       Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([organisationId, workspaceId, resource, createdAt])
+}
